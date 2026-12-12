@@ -6,8 +6,8 @@ Stack: Node.js, Express, EJS (MVC), MySQL, TailwindCSS.
 ## Run it on your laptop
 
 ```
-git clone https://github.com/<your-account>/lexguard.git
-cd lexguard
+git clone https://github.com/<your-account>/CSE471_project.git
+cd CSE471_project
 git checkout develop
 npm install
 cp .env.example .env          # then fill in DB_PASSWORD and SESSION_SECRET
