@@ -28,6 +28,7 @@ app.use((req, res, next) => {
 // ============= ROUTE MOUNTS =============
 // (each feature adds ONE line here, never more)
 app.use('/', require('./routes/auth'));
+app.use('/entity', require('./routes/entity'));
 
 app.get('/', (req, res) => res.render('home'));
 

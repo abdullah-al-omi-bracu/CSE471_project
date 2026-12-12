@@ -1,0 +1,48 @@
+<%- include('../layouts/header', { title: 'Entity type recommender' }) %>
+<div class="mx-auto max-w-2xl rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+  <h1 class="text-2xl font-bold">Find a business entity type</h1>
+  <p class="mt-2 text-sm text-slate-600">Answer four questions for a general recommendation.</p>
+  <% if (error) { %>
+    <p class="mt-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700"><%= error %></p>
+  <% } %>
+  <form action="/entity/recommend" method="POST" class="mt-6 space-y-5">
+    <label class="block text-sm font-medium">Expected yearly revenue
+      <select name="revenue" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+        <option value="">Choose one</option>
+        <option value="small" <%= answers.revenue === 'small' ? 'selected' : '' %>>Small</option>
+        <option value="medium" <%= answers.revenue === 'medium' ? 'selected' : '' %>>Medium</option>
+        <option value="large" <%= answers.revenue === 'large' ? 'selected' : '' %>>Large</option>
+      </select>
+    </label>
+
+    <label class="block text-sm font-medium">Number of owners
+      <select name="owners" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+        <option value="">Choose one</option>
+        <option value="1" <%= answers.owners === '1' ? 'selected' : '' %>>1</option>
+        <option value="2-3" <%= answers.owners === '2-3' ? 'selected' : '' %>>2-3</option>
+        <option value="4+" <%= answers.owners === '4+' ? 'selected' : '' %>>4+</option>
+      </select>
+    </label>
+
+    <label class="block text-sm font-medium">Funding plans
+      <select name="funding" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+        <option value="">Choose one</option>
+        <option value="self-funded" <%= answers.funding === 'self-funded' ? 'selected' : '' %>>Self-funded</option>
+        <option value="loans" <%= answers.funding === 'loans' ? 'selected' : '' %>>Loans</option>
+        <option value="investors" <%= answers.funding === 'investors' ? 'selected' : '' %>>Investors</option>
+      </select>
+    </label>
+
+    <label class="block text-sm font-medium">How much personal liability are you willing to accept?
+      <select name="liability_tolerance" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+        <option value="">Choose one</option>
+        <option value="low" <%= answers.liability_tolerance === 'low' ? 'selected' : '' %>>Low</option>
+        <option value="medium" <%= answers.liability_tolerance === 'medium' ? 'selected' : '' %>>Medium</option>
+        <option value="high" <%= answers.liability_tolerance === 'high' ? 'selected' : '' %>>High</option>
+      </select>
+    </label>
+
+    <button class="w-full rounded bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500">See my recommendation</button>
+  </form>
+</div>
+<%- include('../layouts/footer') %>
