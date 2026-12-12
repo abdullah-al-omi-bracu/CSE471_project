@@ -1,0 +1,12 @@
+<%- include('../layouts/header', { title: 'Consultant dashboard' }) %>
+<h1 class="text-2xl font-bold">Welcome, <%= currentUser.name %></h1>
+<% if (!profile || profile.status === 'pending') { %>
+  <p class="mt-4 rounded bg-amber-50 px-4 py-3 text-sm text-amber-800">
+    Your application is waiting for admin approval. You will be able to receive filing and audit requests once approved.
+  </p>
+<% } else if (profile.status === 'rejected') { %>
+  <p class="mt-4 rounded bg-red-50 px-4 py-3 text-sm text-red-700">Your application was not approved.</p>
+<% } else { %>
+  <p class="mt-4 rounded bg-green-50 px-4 py-3 text-sm text-green-800">Your account is approved. Requests will appear here.</p>
+<% } %>
+<%- include('../layouts/footer') %>
