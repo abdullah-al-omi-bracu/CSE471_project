@@ -1,0 +1,33 @@
+<%- include('../layouts/header', { title: 'Sign up' }) %>
+<div class="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+  <h1 class="mb-4 text-2xl font-bold">Create your account</h1>
+  <% if (error) { %><p class="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700"><%= error %></p><% } %>
+  <form action="/signup" method="POST" class="space-y-4">
+    <label class="block text-sm font-medium">Full name
+      <input type="text" name="name" required value="<%= form.name || '' %>"
+        class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+    </label>
+    <label class="block text-sm font-medium">Email
+      <input type="email" name="email" required value="<%= form.email || '' %>"
+        class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+    </label>
+    <label class="block text-sm font-medium">Phone number
+      <input type="tel" name="phone" required value="<%= form.phone || '' %>"
+        class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+    </label>
+    <label class="block text-sm font-medium">Password (at least 8 characters)
+      <input type="password" name="password" required minlength="8"
+        class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+    </label>
+    <label class="block text-sm font-medium">Confirm password
+      <input type="password" name="confirm_password" required minlength="8"
+        class="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-normal">
+    </label>
+    <button class="w-full rounded bg-indigo-600 py-2 font-medium text-white hover:bg-indigo-500">Sign up</button>
+  </form>
+  <p class="mt-4 text-sm text-slate-600">
+    Already registered? <a class="text-indigo-700 underline" href="/login">Log in</a>.
+    Are you a lawyer? <a class="text-indigo-700 underline" href="/signup/consultant">Join as a consultant</a>.
+  </p>
+</div>
+<%- include('../layouts/footer') %>
