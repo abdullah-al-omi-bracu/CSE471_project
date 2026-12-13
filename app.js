@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const requireLogin = require('./middleware/requireLogin');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -28,6 +29,9 @@ app.use((req, res, next) => {
 // ============= ROUTE MOUNTS =============
 // (each feature adds ONE line here, never more)
 app.use('/', require('./routes/auth'));
+app.use('/deadlines', requireLogin, require('./routes/deadlines'));
+
+require('./services/alertScheduler').start();
 
 app.get('/', (req, res) => res.render('home'));
 

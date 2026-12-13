@@ -1,0 +1,208 @@
+<%- include('../layouts/header', { title: 'Regulatory Deadline Tracker' }) %>
+
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Regulatory Deadline Tracker</h1>
+    <p class="mt-1 text-sm text-slate-600">Track tax filings, annual reports, and license renewals on your compliance calendar.</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="/deadlines/alerts" class="rounded border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+      Proactive Compliance Alerts
+    </a>
+    <a href="/dashboard" class="rounded border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+      Back to Dashboard
+    </a>
+  </div>
+</div>
+
+<% if (flash) { %>
+  <div class="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"><%= flash %></div>
+<% } %>
+<% if (error) { %>
+  <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><%= error %></div>
+<% } %>
+
+<!-- Summary Cards -->
+<div class="mt-6 grid gap-4 sm:grid-cols-4">
+  <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Deadlines</div>
+    <div class="mt-1 text-2xl font-bold text-slate-900"><%= summary.total || 0 %></div>
+  </div>
+  <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pending</div>
+    <div class="mt-1 text-2xl font-bold text-amber-600"><%= summary.pending || 0 %></div>
+  </div>
+  <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Due Within 30 Days</div>
+    <div class="mt-1 text-2xl font-bold text-indigo-600"><%= summary.due_soon || 0 %></div>
+  </div>
+  <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Completed</div>
+    <div class="mt-1 text-2xl font-bold text-green-600"><%= summary.completed || 0 %></div>
+  </div>
+</div>
+
+<!-- Add Deadline & Industry Seed Row -->
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="text-base font-semibold text-slate-900">Add New Regulatory Deadline</h2>
+    <form action="/deadlines" method="POST" class="mt-4 grid gap-3 sm:grid-cols-4">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-medium text-slate-600">Title
+          <input type="text" name="title" required placeholder="e.g. Quarterly VAT Return"
+            class="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm">
+        </label>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600">Type
+          <select name="type" required class="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm">
+            <% types.forEach((t) => { %>
+              <option value="<%= t %>"><%= t %></option>
+            <% }) %>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600">Due Date
+          <input type="date" name="due_date" required
+            class="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm">
+        </label>
+      </div>
+      <div class="sm:col-span-4 flex justify-end">
+        <button class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+          Add Deadline
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="text-base font-semibold text-slate-900">Load Industry Templates</h2>
+    <p class="mt-1 text-xs text-slate-500">Seed standard tax, license, and compliance due dates based on your business sector and location.</p>
+    <form action="/deadlines/seed" method="POST" class="mt-4 space-y-3">
+      <select name="preset" class="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="tech-dhaka">Tech / Software Startup (Dhaka, BD)</option>
+        <option value="retail-dhaka">Retail &amp; E-Commerce (Dhaka, BD)</option>
+        <option value="manufacturing-chattogram">Manufacturing / Factory (Chattogram, BD)</option>
+        <option value="us-llc-delaware">Delaware LLC / US Startup</option>
+      </select>
+      <button class="w-full rounded border border-indigo-600 bg-white px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50">
+        Load Sample Deadlines
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="mt-6 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+  <form action="/deadlines" method="GET" class="flex flex-wrap items-end gap-3">
+    <div>
+      <label class="block text-xs font-medium text-slate-600">Filter by Type
+        <select name="type" class="mt-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">
+          <option value="">All types</option>
+          <% types.forEach((t) => { %>
+            <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-600">Filter by Month
+        <input type="month" name="month" value="<%= filters.month %>"
+          class="mt-1 rounded border border-slate-300 px-3 py-1.5 text-sm">
+      </label>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-600">Status
+        <select name="status" class="mt-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">
+          <option value="">All statuses</option>
+          <option value="Pending" <%= filters.status === 'Pending' ? 'selected' : '' %>>Pending</option>
+          <option value="Completed" <%= filters.status === 'Completed' ? 'selected' : '' %>>Completed</option>
+        </select>
+      </label>
+    </div>
+    <button class="rounded bg-slate-800 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-700">Apply</button>
+    <a href="/deadlines" class="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">Reset</a>
+  </form>
+</div>
+
+<!-- Visual Calendar -->
+<div id="deadline-calendar-app"
+     data-initial-month="<%= viewMonth %>"
+     class="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+  <script type="application/json" id="deadlines-data"><%- JSON.stringify(deadlines).replace(/</g, '\\u003c') %></script>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="calendar-month-label" class="text-lg font-bold text-slate-900">Calendar</h2>
+    <div class="flex items-center gap-2">
+      <button id="cal-prev" type="button" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">&larr; Prev</button>
+      <button id="cal-today" type="button" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Today</button>
+      <button id="cal-next" type="button" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Next &rarr;</button>
+    </div>
+  </div>
+  <div class="mt-4 grid grid-cols-7 gap-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+  </div>
+  <div id="calendar-grid" class="mt-2 grid grid-cols-7 gap-2"></div>
+  <div id="calendar-day-panel" class="mt-4 rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+    Click any date cell on the calendar to inspect scheduled regulatory deadlines.
+  </div>
+</div>
+
+<!-- Deadline List Table -->
+<div class="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
+  <div class="border-b border-slate-200 px-5 py-3.5 flex items-center justify-between">
+    <h2 class="text-base font-semibold text-slate-900">Deadlines List (<%= deadlines.length %>)</h2>
+  </div>
+  <% if (!deadlines.length) { %>
+    <div class="p-6 text-center text-sm text-slate-500">
+      No deadlines match your filter. Add one above or load sample industry deadlines.
+    </div>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Deadline</th>
+            <th class="px-5 py-3">Type</th>
+            <th class="px-5 py-3">Due Date</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <% deadlines.forEach((d) => { %>
+            <tr class="hover:bg-slate-50/60">
+              <td class="px-5 py-3 font-medium text-slate-900"><%= d.title %></td>
+              <td class="px-5 py-3 text-slate-600"><%= d.type || 'General' %></td>
+              <td class="px-5 py-3 font-mono text-xs text-slate-700"><%= d.due_date %></td>
+              <td class="px-5 py-3">
+                <% if (d.status === 'Completed') { %>
+                  <span class="inline-flex rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Completed</span>
+                <% } else { %>
+                  <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Pending</span>
+                <% } %>
+              </td>
+              <td class="px-5 py-3 text-right">
+                <div class="inline-flex items-center gap-2">
+                  <form action="/deadlines/<%= d.id %>/toggle" method="POST">
+                    <button class="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                      <%= d.status === 'Completed' ? 'Reopen' : 'Mark Completed' %>
+                    </button>
+                  </form>
+                  <form action="/deadlines/<%= d.id %>/delete" method="POST" onsubmit="return confirm('Delete this deadline?');">
+                    <button class="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100">
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<script src="/js/calendar.js"></script>
+<%- include('../layouts/footer') %>
