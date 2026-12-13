@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const ConsultantProfile = require('../models/ConsultantProfile');
+const Deadline = require('../models/Deadline');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -136,5 +137,6 @@ exports.dashboard = async (req, res) => {
     const profile = await ConsultantProfile.findByUserId(user.id);
     return res.render('dashboards/consultant', { profile });
   }
-  res.render('dashboards/user');
+  const deadlineSummary = await Deadline.getSummaryForUser(user.id);
+  res.render('dashboards/user', { deadlineSummary });
 };
