@@ -29,6 +29,7 @@ app.use((req, res, next) => {
 // ============= ROUTE MOUNTS =============
 // (each feature adds ONE line here, never more)
 app.use('/', require('./routes/auth'));
+app.use('/entity', require('./routes/entity'));
 app.use('/deadlines', requireLogin, require('./routes/deadlines'));
 
 require('./services/alertScheduler').start();
