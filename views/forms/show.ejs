@@ -1,0 +1,54 @@
+﻿<%- include('../layouts/header', { title: 'Form #' + form.id }) %>
+<div class="max-w-3xl">
+  <a href="/forms" class="text-sm text-indigo-600 hover:underline">← Back to Dynamic Form Builder</a>
+  <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Form #<%= form.id %> — <%= entityType %></h1>
+      <p class="mt-1 text-sm text-slate-600">Review, update fields, download the generated document, or finalize with your signature.</p>
+    </div>
+    <div>
+      <% if (form.status === 'signed') { %>
+        <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Signed</span>
+      <% } else { %>
+        <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">Draft</span>
+      <% } %>
+    </div>
+  </div>
+
+  <form action="/forms/<%= form.id %>" method="POST" class="mt-6 grid gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2">
+    <% fields.forEach(field => { %>
+      <div>
+        <label for="<%= field.key %>" class="block text-sm font-medium text-slate-700"><%= field.label %></label>
+        <input id="<%= field.key %>"
+               name="<%= field.key %>"
+               type="text"
+               required
+               value="<%= (answers && answers[field.key]) || '' %>"
+               placeholder="<%= field.placeholder %>"
+               class="mt-1 block w-full rounded border border-slate-300 px-3 py-2 text-sm">
+      </div>
+    <% }) %>
+    <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-2">
+      <button type="submit" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+        Update Form
+      </button>
+      <% if (form.file_url) { %>
+        <a href="<%= form.file_url %>" target="_blank" class="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          View Generated File
+        </a>
+      <% } %>
+    </div>
+  </form>
+
+  <% if (form.status !== 'signed') { %>
+    <form action="/forms/<%= form.id %>/sign" method="POST" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 flex items-center justify-between gap-4">
+      <div class="text-sm text-emerald-900">
+        <strong>Ready to finalize?</strong> Signing locks this formation document as ready for filing dispatch.
+      </div>
+      <button type="submit" class="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500">
+        Sign Form
+      </button>
+    </form>
+  <% } %>
+</div>
+<%- include('../layouts/footer') %>

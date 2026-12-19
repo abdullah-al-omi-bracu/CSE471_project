@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
@@ -13,6 +13,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'change-me',
   resave: false,
@@ -31,7 +32,8 @@ app.use((req, res, next) => {
 app.use('/', require('./routes/auth'));
 app.use('/entity', require('./routes/entity'));
 app.use('/deadlines', requireLogin, require('./routes/deadlines'));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/forms', requireLogin, require('./routes/forms'));
+app.use('/filings', requireLogin, require('./routes/filings'));
 app.use('/vault', requireLogin, require('./routes/vault'));
 app.use('/contracts', require('./routes/contracts'));
 
@@ -42,5 +44,3 @@ app.get('/', (req, res) => res.render('home'));
 app.listen(PORT, () => {
   console.log(`LexGuard running on http://localhost:${PORT}`);
 });
-
-
