@@ -8,5 +8,13 @@
   <p class="mt-4 rounded bg-red-50 px-4 py-3 text-sm text-red-700">Your application was not approved.</p>
 <% } else { %>
   <p class="mt-4 rounded bg-green-50 px-4 py-3 text-sm text-green-800">Your account is approved. Requests will appear here.</p>
+  <div class="mt-4 flex flex-wrap gap-3">
+    <a href="/audits" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+      Open Audit Status Tracker &rarr;
+    </a>
+    <a href="/filings" class="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+      Open Filing Dispatch &rarr;
+    </a>
+  </div>
 <% } %>
 <%- include('../layouts/footer') %>

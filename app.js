@@ -38,6 +38,7 @@ app.use('/forms', requireLogin, require('./routes/forms'));
 app.use('/filings', requireLogin, require('./routes/filings'));
 app.use('/vault', requireLogin, require('./routes/vault'));
 app.use('/contracts', require('./routes/contracts'));
+app.use('/audits', requireLogin, require('./routes/audits'));
 
 require('./services/alertScheduler').start();
 
