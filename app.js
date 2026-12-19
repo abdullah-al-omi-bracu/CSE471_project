@@ -13,6 +13,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'change-me',
   resave: false,
@@ -33,6 +34,10 @@ app.use('/entity', require('./routes/entity'));
 app.use('/deadlines', requireLogin, require('./routes/deadlines'));
 app.use('/contracts', requireLogin, require('./routes/contracts'));
 
+app.use('/forms', requireLogin, require('./routes/forms'));
+app.use('/filings', requireLogin, require('./routes/filings'));
+app.use('/vault', requireLogin, require('./routes/vault'));
+app.use('/contracts', require('./routes/contracts'));
 
 require('./services/alertScheduler').start();
 

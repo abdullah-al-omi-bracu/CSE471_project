@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -17,6 +17,10 @@
             <a href="/deadlines" class="hover:text-indigo-700">Deadline Tracker</a>
             <a href="/deadlines/alerts" class="hover:text-indigo-700">Compliance Alerts</a>
           <% } %>
+          <a href="/forms" class="hover:text-indigo-700">Form Builder</a>
+          <a href="/filings" class="hover:text-indigo-700">Filing Dispatch</a>
+          <a href="/vault" class="hover:text-indigo-700">Signature Vault</a>
+          <a href="/contracts" class="hover:text-indigo-700">Contracts & Stamp</a>
           <span class="hidden text-slate-500 sm:inline"><%= currentUser.name %> (<%= currentUser.role %>)</span>
           <form action="/logout" method="POST">
             <button class="rounded bg-slate-800 px-3 py-1.5 text-white hover:bg-slate-700">Log out</button>

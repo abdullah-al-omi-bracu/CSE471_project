@@ -1,0 +1,19 @@
+﻿<%- include('../layouts/header', { title: 'Sign Document' }) %>
+<div class="max-w-xl">
+  <a href="/vault" class="text-sm text-indigo-600 hover:underline">← Back to Vault</a>
+  <h1 class="mt-2 text-2xl font-bold text-slate-900">Sign & Store Document</h1>
+  <p class="mt-1 text-sm text-slate-600">Upload a PDF, JPG, or PNG file (max 5 MB) to generate a SHA-256 hash and save it in your vault.</p>
+
+  <% if (error) { %>
+    <div class="mt-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><%= error %></div>
+  <% } %>
+
+  <form action="/vault/sign" method="POST" enctype="multipart/form-data" class="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <div>
+      <label for="document" class="block text-sm font-medium text-slate-700">Select file (PDF, JPG, PNG)</label>
+      <input id="document" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required class="mt-2 block w-full text-sm text-slate-700 file:mr-4 file:rounded file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100">
+    </div>
+    <button type="submit" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Sign & Save to Vault</button>
+  </form>
+</div>
+<%- include('../layouts/footer') %>
