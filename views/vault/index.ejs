@@ -1,0 +1,45 @@
+﻿<%- include('../layouts/header', { title: 'Digital Signature Vault' }) %>
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Digital Signature Vault</h1>
+    <p class="mt-1 text-sm text-slate-600">Signed documents stored with SHA-256 verification hashes.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="/vault/sign" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Sign Document</a>
+    <a href="/vault/verify" class="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Verify File</a>
+  </div>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="mt-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><%= error %></div>
+<% } %>
+
+<div class="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+  <% if (!documents || documents.length === 0) { %>
+    <div class="p-6 text-sm text-slate-600">No signed documents yet. Click <strong>Sign Document</strong> to upload and hash a file.</div>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3">ID</th>
+            <th class="px-4 py-3">File</th>
+            <th class="px-4 py-3">SHA-256 Hash</th>
+            <th class="px-4 py-3">Signed At</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <% documents.forEach(doc => { %>
+            <tr>
+              <td class="px-4 py-3 font-medium text-slate-900">#<%= doc.id %></td>
+              <td class="px-4 py-3"><a href="<%= doc.file_url %>" target="_blank" class="text-indigo-600 underline"><%= doc.file_url %></a></td>
+              <td class="px-4 py-3 font-mono text-xs text-slate-700 break-all"><%= doc.sha256_hash %></td>
+              <td class="px-4 py-3 text-slate-600"><%= new Date(doc.signed_at).toLocaleString() %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('../layouts/footer') %>

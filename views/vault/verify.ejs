@@ -1,0 +1,29 @@
+﻿<%- include('../layouts/header', { title: 'Verify Document Hash' }) %>
+<div class="max-w-xl">
+  <a href="/vault" class="text-sm text-indigo-600 hover:underline">← Back to Vault</a>
+  <h1 class="mt-2 text-2xl font-bold text-slate-900">Verify Document Integrity</h1>
+  <p class="mt-1 text-sm text-slate-600">Upload a file to compute its SHA-256 hash and check if it matches a signed record.</p>
+
+  <% if (error) { %>
+    <div class="mt-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><%= error %></div>
+  <% } %>
+
+  <form action="/vault/verify" method="POST" enctype="multipart/form-data" class="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <div>
+      <label for="verify-doc" class="block text-sm font-medium text-slate-700">Select file to verify</label>
+      <input id="verify-doc" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required class="mt-2 block w-full text-sm text-slate-700 file:mr-4 file:rounded file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100">
+    </div>
+    <button type="submit" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Verify File</button>
+  </form>
+
+  <% if (result) { %>
+    <div class="mt-6 rounded-lg border p-5 <%= result.verified ? 'border-green-200 bg-green-50 text-green-900' : 'border-amber-200 bg-amber-50 text-amber-900' %>">
+      <p class="font-semibold"><%= result.verified ? 'Verified: Matching signed record found.' : 'Not Found: No matching signed document hash in database.' %></p>
+      <p class="mt-2 text-xs font-mono break-all">SHA-256: <%= result.sha256 %></p>
+      <% if (result.document) { %>
+        <p class="mt-2 text-xs">Record #<%= result.document.id %> · Signed at <%= new Date(result.document.signed_at).toLocaleString() %></p>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+<%- include('../layouts/footer') %>
