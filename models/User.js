@@ -17,3 +17,10 @@ exports.findById = async (id) => {
   const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [id]);
   return rows[0];
 };
+
+exports.updateAlertPreferences = async (id, { alertSms, alertEmail }) => {
+  await db.query(
+    'UPDATE users SET alert_sms = ?, alert_email = ? WHERE id = ?',
+    [alertSms ? 1 : 0, alertEmail ? 1 : 0, id]
+  );
+};
