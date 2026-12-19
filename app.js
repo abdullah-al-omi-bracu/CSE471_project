@@ -30,6 +30,12 @@ app.use((req, res, next) => {
 // (each feature adds ONE line here, never more)
 app.use('/', require('./routes/auth'));
 app.use('/entity', require('./routes/entity'));
+app.use('/deadlines', requireLogin, require('./routes/deadlines'));
+app.use('/contracts', requireLogin, require('./routes/contracts'));
+
+
+require('./services/alertScheduler').start();
+
 
 app.get('/', (req, res) => res.render('home'));
 
