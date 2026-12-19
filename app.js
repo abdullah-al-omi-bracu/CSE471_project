@@ -29,6 +29,9 @@ app.use((req, res, next) => {
 // (each feature adds ONE line here, never more)
 app.use('/', require('./routes/auth'));
 app.use('/entity', require('./routes/entity'));
+app.use('/contracts', require('./routes/contracts'));
+
+
 
 app.get('/', (req, res) => res.render('home'));
 
