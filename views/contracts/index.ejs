@@ -1,3 +1,47 @@
+<%- include('../layouts/header', { title: 'Contracts' }) %>
+<div class="space-y-8">
+  <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <h1 class="text-2xl font-bold">Your contracts</h1>
+    <p class="mt-2 text-sm text-slate-600">Upload a PDF or DOCX to extract its clauses.</p>
+    <% if (error) { %>
+      <p class="mt-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700" role="alert"><%= error %></p>
+    <% } %>
+
+    <form action="/contracts/upload" method="POST" enctype="multipart/form-data" class="mt-6 space-y-4" data-upload-form>
+      <div class="rounded-lg border-2 border-dashed border-slate-300 p-6 text-center transition"
+        data-dropzone role="button" tabindex="0" aria-label="Drop a PDF or DOCX here, or activate to choose a file">
+        <p class="font-medium">Drag and drop a contract here</p>
+        <p class="mt-1 text-sm text-slate-500">PDF or DOCX, up to 10 MB</p>
+        <p class="mt-2 text-sm text-indigo-700">Or choose a file below</p>
+      </div>
+
+      <label class="block text-sm font-medium" for="contract-file">Contract file
+        <input id="contract-file" class="mt-1 block w-full rounded border border-slate-300 px-3 py-2 font-normal"
+          type="file" name="contract" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+      </label>
+      <p class="text-sm text-slate-600" data-file-name>No file selected</p>
+      <p class="text-sm text-indigo-700" data-upload-status role="status" aria-live="polite"></p>
+      <button class="rounded bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60"
+        type="submit" data-submit-button>Upload and analyze</button>
+    </form>
+  </section>
+
+  <section>
+    <h2 class="mb-3 text-xl font-bold">Uploaded contracts</h2>
+    <% if (contracts.length) { %>
+      <ul class="space-y-3">
+        <% contracts.forEach((contract) => { %>
+          <li class="rounded-lg border border-slate-200 bg-white p-4">
+            <a class="font-medium text-indigo-700 underline" href="/contracts/<%= contract.id %>"><%= contract.title %></a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p class="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">You have no uploaded contracts yet.</p>
+    <% } %>
+  </section>
+</div>
+<script src="/js/dropzone.js" defer></script>
 ﻿<%- include('../layouts/header', { title: 'Contracts & Certification' }) %>
 <div class="flex flex-wrap items-center justify-between gap-4">
   <div>
