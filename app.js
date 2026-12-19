@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
@@ -34,6 +34,8 @@ app.use('/entity', require('./routes/entity'));
 app.use('/deadlines', requireLogin, require('./routes/deadlines'));
 app.use('/forms', requireLogin, require('./routes/forms'));
 app.use('/filings', requireLogin, require('./routes/filings'));
+app.use('/vault', requireLogin, require('./routes/vault'));
+app.use('/contracts', require('./routes/contracts'));
 
 require('./services/alertScheduler').start();
 
@@ -42,6 +44,3 @@ app.get('/', (req, res) => res.render('home'));
 app.listen(PORT, () => {
   console.log(`LexGuard running on http://localhost:${PORT}`);
 });
-
-
-
