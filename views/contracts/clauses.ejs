@@ -30,7 +30,9 @@
   <% if (clauses.length) { %>
     <ul class="space-y-4">
       <% clauses.forEach((clause) => { %>
-        <li class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <li class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+          data-clause-toggle data-translate-url="/contracts/clauses/<%= clause.id %>/translate"
+          data-plain-text="<%= clause.plain_text || '' %>">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <h2 class="text-lg font-semibold"><%= clause.title %></h2>
             <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"><%= clause.type %></span>
@@ -44,7 +46,16 @@
           <% } else { %>
             <span class="mt-3 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Not flagged</span>
           <% } %>
-          <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700"><%= clause.original_text %></p>
+          <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Clause text view">
+            <button type="button" class="rounded border border-indigo-600 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-800"
+              data-clause-view="original" aria-pressed="true">Original</button>
+            <button type="button" class="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              data-clause-view="plain" aria-pressed="false">Plain English</button>
+          </div>
+          <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700" data-clause-original><%= clause.original_text %></p>
+          <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700" data-clause-plain hidden></p>
+          <p class="mt-2 text-xs text-indigo-700" data-clause-loading role="status" aria-live="polite"></p>
+          <p class="mt-2 text-sm text-red-700" data-clause-error role="alert" aria-live="polite"></p>
           <% if (clause.risk_reason) { %>
             <p class="mt-3 rounded bg-slate-50 p-3 text-sm text-slate-700"><span class="font-semibold">Risk reason:</span> <%= clause.risk_reason %></p>
           <% } %>
@@ -62,4 +73,5 @@
   <% } %>
 </div>
 <script src="/js/dropzone.js" defer></script>
+<script src="/js/clause-toggle.js" defer></script>
 <%- include('../layouts/footer') %>

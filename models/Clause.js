@@ -2,10 +2,22 @@ const db = require('../config/db');
 
 exports.findByContractId = async (contractId) => {
   const [rows] = await db.query(
-    'SELECT id, contract_id, title, type, original_text, risk_level, risk_reason FROM clauses WHERE contract_id = ? ORDER BY id ASC',
+    'SELECT id, contract_id, title, type, original_text, plain_text, risk_level, risk_reason FROM clauses WHERE contract_id = ? ORDER BY id ASC',
     [contractId]
   );
   return rows;
+};
+
+exports.findByIdForUser = async (id, userId) => {
+  const [rows] = await db.query(
+    `SELECT c.id, c.contract_id, c.original_text, c.plain_text
+     FROM clauses c
+     JOIN contracts co ON co.id = c.contract_id
+     WHERE c.id = ? AND co.user_id = ?
+     LIMIT 1`,
+    [id, userId]
+  );
+  return rows[0] || null;
 };
 
 exports.createForContract = async (connection, contractId, clause) => {
@@ -21,6 +33,14 @@ exports.createForContract = async (connection, contractId, clause) => {
     ]
   );
   return result.insertId;
+};
+
+exports.savePlainText = async (id, text) => {
+  const [result] = await db.query(
+    'UPDATE clauses SET plain_text = ? WHERE id = ? AND plain_text IS NULL',
+    [text, id]
+  );
+  return result.affectedRows === 1;
 };
 
 async function updateRiskWithConnection(connection, clauseId, level, reason) {

@@ -13,6 +13,7 @@ router.use(requireLogin);
 
 router.get('/', clauseController.index);
 router.post('/:id/rescan', clauseController.rescan);
+router.post('/clauses/:id/translate', clauseController.translate);
 router.get('/:id', clauseController.showContract);
 router.post('/upload', (req, res, next) => {
   upload.single('contract')(req, res, (error) => {
