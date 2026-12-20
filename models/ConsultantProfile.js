@@ -18,3 +18,14 @@ exports.findByUserId = async (userId) => {
 exports.updateStatus = async (id, status) => {
   await db.query('UPDATE consultant_profiles SET status = ? WHERE id = ?', [status, id]);
 };
+
+exports.findApprovedConsultants = async () => {
+  const [rows] = await db.query(
+    `SELECT u.id, u.name, u.email, u.phone, cp.expertise, cp.license_number
+     FROM consultant_profiles cp
+     JOIN users u ON cp.user_id = u.id
+     WHERE cp.status = 'approved'
+     ORDER BY cp.id ASC`
+  );
+  return rows;
+};
