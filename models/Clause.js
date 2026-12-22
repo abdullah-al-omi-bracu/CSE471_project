@@ -10,6 +10,13 @@ exports.createForContract = async (connection, contractId, clause) => {
       clause.type || 'other',
       clause.original_text || null,
       clause.plain_text || null,
+      clause.risk_level || null,
+      clause.risk_reason || null
+    ]
+  );
+  return result.insertId;
+};
+
 exports.findByContractId = async (contractId) => {
   const [rows] = await db.query(
     'SELECT id, contract_id, title, type, original_text, plain_text, risk_level, risk_reason FROM clauses WHERE contract_id = ? ORDER BY id ASC',
@@ -28,29 +35,6 @@ exports.findByIdForUser = async (id, userId) => {
     [id, userId]
   );
   return rows[0] || null;
-};
-
-exports.createForContract = async (connection, contractId, clause) => {
-  const [result] = await connection.query(
-    'INSERT INTO clauses (contract_id, title, type, original_text, risk_level, risk_reason) VALUES (?, ?, ?, ?, ?, ?)',
-    [
-      contractId,
-      clause.title,
-      clause.type,
-      clause.original_text,
-      clause.risk_level || null,
-      clause.risk_reason || null
-    ]
-  );
-  return result.insertId;
-};
-
-exports.findByContractId = async (contractId) => {
-  const [rows] = await db.query(
-    'SELECT * FROM clauses WHERE contract_id = ? ORDER BY id ASC',
-    [contractId]
-  );
-  return rows;
 };
 
 exports.findByIdWithContract = async (clauseId) => {
@@ -116,6 +100,11 @@ exports.seedSampleContractWithClauses = async (userId) => {
   } catch (err) {
     await connection.rollback();
     throw err;
+  } finally {
+    connection.release();
+  }
+};
+
 exports.savePlainText = async (id, text) => {
   const [result] = await db.query(
     'UPDATE clauses SET plain_text = ? WHERE id = ? AND plain_text IS NULL',

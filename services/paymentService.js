@@ -22,6 +22,11 @@ async function createSslCommerzSession({ transactionId, amount, user, clause }) 
     };
   }
 
+  const initUrl =
+    process.env.SSLCOMMERZ_IS_LIVE === 'true'
+      ? 'https://securepay.sslcommerz.com/gwprocess/v4/api.php'
+      : 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php';
+
   const payload = new URLSearchParams({
     store_id: storeId,
     store_passwd: storePass,
@@ -40,14 +45,15 @@ async function createSslCommerzSession({ transactionId, amount, user, clause }) 
     shipping_method: 'NO',
     product_name: `Legal Audit: ${(clause.title || 'Contract Clause').slice(0, 80)}`,
     product_category: 'Legal Services',
-    product_profile: 'non-physical-goods'
+    product_profile: 'non-physical-goods',
+    value_a: String(clause.id || ''),
+    value_b: String(user.id || '')
   });
 
-  const { data } = await axios.post(
-    'https://sandbox.sslcommerz.com/gwprocess/v4/api.php',
-    payload.toString(),
-    { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 12000 }
-  );
+  const { data } = await axios.post(initUrl, payload.toString(), {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    timeout: 12000
+  });
 
   if (data && data.status === 'SUCCESS' && data.GatewayPageURL) {
     return { mode: 'live-sandbox', gatewayUrl: data.GatewayPageURL };
@@ -56,22 +62,80 @@ async function createSslCommerzSession({ transactionId, amount, user, clause }) 
   throw new Error((data && data.failedreason) || 'SSLCommerz session creation failed');
 }
 
-async function createBkashSession({ transactionId }) {
-  const appKey = (process.env.BKASH_APP_KEY || '').trim();
-  const appSecret = (process.env.BKASH_APP_SECRET || '').trim();
+function getBkashConfig() {
+  return {
+    appKey: (process.env.BKASH_APP_KEY || '').trim(),
+    appSecret: (process.env.BKASH_APP_SECRET || '').trim(),
+    username: (process.env.BKASH_USERNAME || '').trim(),
+    password: (process.env.BKASH_PASSWORD || '').trim(),
+    baseUrl: (process.env.BKASH_BASE_URL || 'https://tokenized.sandbox.bka.sh/v1.2.0-beta').replace(/\/$/, '')
+  };
+}
 
-  // If full bKash tokenized checkout credentials are not set, use the interactive local sandbox checkout.
-  if (!appKey || !appSecret) {
+async function getBkashToken(cfg) {
+  const { data } = await axios.post(
+    `${cfg.baseUrl}/tokenized/checkout/token/grant`,
+    { app_key: cfg.appKey, app_secret: cfg.appSecret },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        username: cfg.username,
+        password: cfg.password
+      },
+      timeout: 12000
+    }
+  );
+  if (!data || !data.id_token) {
+    throw new Error((data && data.statusMessage) || 'bKash token grant failed');
+  }
+  return data.id_token;
+}
+
+async function createBkashSession({ transactionId, amount, user, clause }) {
+  const cfg = getBkashConfig();
+  const baseUrl = (process.env.APP_BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
+
+  if (!cfg.appKey || !cfg.appSecret || !cfg.username || !cfg.password) {
+    if (cfg.appKey || cfg.appSecret) {
+      console.warn('[bKash:WARN] BKASH_USERNAME and BKASH_PASSWORD are required for live bKash sandbox; using local sandbox checkout.');
+    }
     return {
       mode: 'sandbox-local',
       gatewayUrl: `/audits/payment/sandbox/${encodeURIComponent(transactionId)}`
     };
   }
 
-  return {
-    mode: 'sandbox-local',
-    gatewayUrl: `/audits/payment/sandbox/${encodeURIComponent(transactionId)}`
-  };
+  const idToken = await getBkashToken(cfg);
+  const callbackURL = `${baseUrl}/audits/payment/success?tran_id=${encodeURIComponent(transactionId)}&clause_id=${encodeURIComponent(clause.id || '')}`;
+
+  const { data } = await axios.post(
+    `${cfg.baseUrl}/tokenized/checkout/create`,
+    {
+      mode: '0011',
+      payerReference: (user && user.phone) || '01700000000',
+      callbackURL,
+      amount: String(amount),
+      currency: 'BDT',
+      intent: 'sale',
+      merchantInvoiceNumber: transactionId
+    },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: idToken,
+        'X-APP-Key': cfg.appKey
+      },
+      timeout: 12000
+    }
+  );
+
+  if (data && data.bkashURL) {
+    return { mode: 'live-sandbox', gatewayUrl: data.bkashURL, paymentID: data.paymentID };
+  }
+
+  throw new Error((data && data.statusMessage) || 'bKash payment session creation failed');
 }
 
 exports.createSession = async ({ provider, transactionId, amount, user, clause }) => {
@@ -84,13 +148,45 @@ exports.createSession = async ({ provider, transactionId, amount, user, clause }
 /**
  * Server-side payment verification (never trust a redirect URL alone).
  */
-exports.verifyPayment = async ({ provider, transactionId, valId, expectedAmount }) => {
+exports.verifyPayment = async ({ provider, transactionId, valId, paymentID, expectedAmount }) => {
+  if (provider === 'bKash') {
+    const cfg = getBkashConfig();
+    if (cfg.appKey && cfg.appSecret && cfg.username && cfg.password && paymentID) {
+      const idToken = await getBkashToken(cfg);
+      const { data } = await axios.post(
+        `${cfg.baseUrl}/tokenized/checkout/execute`,
+        { paymentID },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: idToken,
+            'X-APP-Key': cfg.appKey
+          },
+          timeout: 12000
+        }
+      );
+
+      const valid =
+        data &&
+        data.transactionStatus === 'Completed' &&
+        Number(data.amount) >= Number(expectedAmount);
+
+      return { verified: Boolean(valid), mode: 'live-sandbox', raw: data };
+    }
+    return { verified: Boolean(transactionId), mode: 'sandbox-local' };
+  }
+
   const storeId = (process.env.SSLCOMMERZ_STORE_ID || '').trim();
   const storePass = (process.env.SSLCOMMERZ_STORE_PASS || '').trim();
 
   if (provider === 'SSLCommerz' && storeId && storePass && valId) {
-    const url = 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php';
-    const { data } = await axios.get(url, {
+    const validatorUrl =
+      process.env.SSLCOMMERZ_IS_LIVE === 'true'
+        ? 'https://securepay.sslcommerz.com/validator/api/validationserverAPI.php'
+        : 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php';
+
+    const { data } = await axios.get(validatorUrl, {
       params: {
         val_id: valId,
         store_id: storeId,
