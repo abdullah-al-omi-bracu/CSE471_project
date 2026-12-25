@@ -156,6 +156,10 @@ exports.paymentSuccess = async (req, res) => {
   try {
     const tranId = (req.body.tran_id || req.query.tran_id || '').trim();
     const valId = (req.body.val_id || req.query.val_id || '').trim();
+    const paymentID = (req.body.paymentID || req.query.paymentID || '').trim();
+    const bkashStatus = (req.query.status || req.body.status || '').trim().toLowerCase();
+    const valueA = req.body.value_a || req.query.value_a || req.query.clause_id;
+
     if (!tranId) {
       return res.redirect('/audits/escalate?err=Missing+transaction+reference');
     }
@@ -165,16 +169,43 @@ exports.paymentSuccess = async (req, res) => {
       return res.redirect('/audits/escalate?err=Payment+record+not+found');
     }
 
+    if (bkashStatus === 'cancel') {
+      if (payment.status === 'pending') await Payment.markStatus(payment.id, 'cancelled');
+      return res.render('audits/payment-status', {
+        status: 'cancelled',
+        heading: 'Payment Cancelled',
+        message: 'You cancelled the bKash checkout. You can retry whenever you are ready.',
+        transactionId: tranId,
+        clauseId: Number(valueA) || null
+      });
+    }
+
+    if (bkashStatus === 'failure') {
+      if (payment.status === 'pending') await Payment.markStatus(payment.id, 'failed');
+      return res.status(400).render('audits/payment-status', {
+        status: 'failed',
+        heading: 'Payment Failed',
+        message: 'Your bKash payment did not succeed. No audit request was submitted.',
+        transactionId: tranId,
+        clauseId: Number(valueA) || null
+      });
+    }
+
     // Duplicate payment guard
     const existingAudit = await AuditRequest.findByPaymentId(payment.id);
     if (existingAudit) {
-      return res.redirect(`/audits/receipt/${existingAudit.id}`);
+      if (req.session && req.session.user) {
+        return res.redirect(`/audits/receipt/${existingAudit.id}`);
+      }
+      const auditDetails = await AuditRequest.findByIdWithDetails(existingAudit.id);
+      return res.render('audits/receipt', { audit: auditDetails });
     }
 
     const verification = await paymentService.verifyPayment({
       provider: payment.provider,
       transactionId: tranId,
       valId,
+      paymentID,
       expectedAmount: payment.amount
     });
 
@@ -185,14 +216,14 @@ exports.paymentSuccess = async (req, res) => {
         heading: 'Payment Verification Failed',
         message: 'We could not verify this payment with the gateway.',
         transactionId: tranId,
-        clauseId: null
+        clauseId: Number(valueA) || null
       });
     }
 
     await Payment.markStatus(payment.id, 'paid');
 
-    const pending = req.session.pendingAudits && req.session.pendingAudits[tranId];
-    let clauseId = pending && pending.clauseId;
+    const pending = req.session && req.session.pendingAudits && req.session.pendingAudits[tranId];
+    let clauseId = (pending && pending.clauseId) || (Number(valueA) > 0 ? Number(valueA) : null);
     if (!clauseId) {
       const userClauses = await Clause.findByUserId(payment.user_id);
       clauseId = userClauses[0] ? userClauses[0].id : null;
@@ -211,7 +242,7 @@ exports.paymentSuccess = async (req, res) => {
       paymentId: payment.id
     });
 
-    if (req.session.pendingAudits) {
+    if (req.session && req.session.pendingAudits) {
       delete req.session.pendingAudits[tranId];
     }
 
@@ -224,7 +255,12 @@ exports.paymentSuccess = async (req, res) => {
       });
     }
 
-    res.redirect(`/audits/receipt/${auditId}`);
+    if (req.session && req.session.user && req.session.user.id === payment.user_id) {
+      return res.redirect(`/audits/receipt/${auditId}`);
+    }
+
+    const auditDetails = await AuditRequest.findByIdWithDetails(auditId);
+    return res.render('audits/receipt', { audit: auditDetails });
   } catch (err) {
     console.error('Payment success error:', err);
     res.redirect('/audits/escalate?err=Payment+confirmation+encountered+an+error');
