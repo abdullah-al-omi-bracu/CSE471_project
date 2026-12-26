@@ -59,11 +59,14 @@
           <% if (clause.risk_reason) { %>
             <p class="mt-3 rounded bg-slate-50 p-3 text-sm text-slate-700"><span class="font-semibold">Risk reason:</span> <%= clause.risk_reason %></p>
           <% } %>
-          <% if (clause.risk_level === 'High' || !clause.risk_level) { %>
+          <% if (clause.audit_status) { %>
+            <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              <span class="text-xs text-slate-500">Attorney review status:</span>
+              <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"><%= clause.audit_status %></span>
+            </div>
+          <% } else if (clause.risk_level === 'High') { %>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-              <span class="text-xs text-slate-500">
-                <%= clause.risk_level === 'High' ? 'High-risk clause flagged — escalate for legal review.' : 'Need a lawyer to verify this clause?' %>
-              </span>
+              <span class="text-xs text-slate-500">High-risk clause flagged — escalate for legal review.</span>
               <a href="/audits/escalate/<%= clause.id %>" class="rounded bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
                 Send to Attorney &rarr;
               </a>
