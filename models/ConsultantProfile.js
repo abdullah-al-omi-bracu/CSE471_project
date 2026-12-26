@@ -14,9 +14,49 @@ exports.findByUserId = async (userId) => {
   return rows[0];
 };
 
-// used by the admin panel in Sprint 2
+exports.findAllWithUsers = async () => {
+  const [rows] = await db.query(
+    `SELECT cp.*, u.name, u.email, u.role
+     FROM consultant_profiles cp
+     JOIN users u ON cp.user_id = u.id
+     ORDER BY FIELD(cp.status, 'pending', 'approved', 'rejected'), cp.id DESC`
+  );
+  return rows;
+};
+
 exports.updateStatus = async (id, status) => {
-  await db.query('UPDATE consultant_profiles SET status = ? WHERE id = ?', [status, id]);
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query(
+      'SELECT user_id FROM consultant_profiles WHERE id = ? LIMIT 1',
+      [id]
+    );
+    if (!rows.length) {
+      await conn.rollback();
+      return false;
+    }
+
+    await conn.query(
+      'UPDATE consultant_profiles SET status = ? WHERE id = ?',
+      [status, id]
+    );
+
+    if (status === 'approved') {
+      await conn.query(
+        "UPDATE users SET role = 'consultant' WHERE id = ? AND role = 'user'",
+        [rows[0].user_id]
+      );
+    }
+
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 };
 
 exports.findApprovedConsultants = async () => {
