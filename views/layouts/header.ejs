@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -10,13 +10,19 @@
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
       <a href="/" class="text-lg font-bold text-indigo-700">LexGuard</a>
-      <nav class="flex items-center gap-4 text-sm">
+      <nav class="flex flex-wrap items-center gap-4 text-sm">
         <% if (currentUser) { %>
           <a href="/dashboard" class="hover:text-indigo-700">Dashboard</a>
           <% if (currentUser.role === 'user') { %>
             <a href="/deadlines" class="hover:text-indigo-700">Deadline Tracker</a>
             <a href="/deadlines/alerts" class="hover:text-indigo-700">Compliance Alerts</a>
+            <a href="/audits/escalate" class="hover:text-indigo-700">Expert Escalation</a>
           <% } %>
+          <a href="/audits" class="hover:text-indigo-700">Audit Tracker</a>
+          <a href="/forms" class="hover:text-indigo-700">Form Builder</a>
+          <a href="/filings" class="hover:text-indigo-700">Filing Dispatch</a>
+          <a href="/vault" class="hover:text-indigo-700">Signature Vault</a>
+          <a href="/contracts" class="hover:text-indigo-700">Contracts & Stamp</a>
           <span class="hidden text-slate-500 sm:inline"><%= currentUser.name %> (<%= currentUser.role %>)</span>
           <form action="/logout" method="POST">
             <button class="rounded bg-slate-800 px-3 py-1.5 text-white hover:bg-slate-700">Log out</button>

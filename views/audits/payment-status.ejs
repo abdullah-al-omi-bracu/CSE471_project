@@ -1,0 +1,22 @@
+<%- include('../layouts/header', { title: 'Payment Not Completed' }) %>
+
+<div class="mx-auto max-w-lg rounded-lg border border-red-200 bg-white p-6 shadow-sm">
+  <span class="rounded-full bg-red-100 px-3 py-0.5 text-xs font-semibold text-red-800 uppercase"><%= status %></span>
+  <h1 class="mt-2 text-2xl font-bold text-slate-900"><%= heading %></h1>
+  <p class="mt-2 text-sm text-slate-600"><%= message %></p>
+
+  <% if (transactionId) { %>
+    <p class="mt-3 font-mono text-xs text-slate-500">Transaction ID: <%= transactionId %></p>
+  <% } %>
+
+  <div class="mt-6 flex flex-wrap gap-3">
+    <a href="/audits/escalate<%= clauseId ? '/' + clauseId : '' %>" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+      Retry Escalation Payment
+    </a>
+    <a href="/audits" class="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+      Go to Audit Tracker
+    </a>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

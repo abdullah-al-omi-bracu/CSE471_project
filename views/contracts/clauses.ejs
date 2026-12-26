@@ -1,0 +1,86 @@
+<%- include('../layouts/header', { title: contract.title }) %>
+<div class="space-y-6">
+  <div>
+    <a class="text-sm font-medium text-indigo-700 underline" href="/contracts">Back to contracts</a>
+    <h1 class="mt-3 text-2xl font-bold"><%= contract.title %></h1>
+    <p class="mt-1 text-sm text-slate-600">Extracted clauses</p>
+    <% if (scanNotice) { %>
+      <p class="mt-4 rounded bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status"><%= scanNotice %></p>
+    <% } %>
+    <div class="mt-4 flex flex-wrap gap-3 text-sm" aria-label="Risk counts">
+      <span class="rounded bg-red-50 px-3 py-1 text-red-800">High: <%= counts.High %></span>
+      <span class="rounded bg-amber-50 px-3 py-1 text-amber-800">Medium: <%= counts.Medium %></span>
+      <span class="rounded bg-green-50 px-3 py-1 text-green-800">Low: <%= counts.Low %></span>
+      <span class="rounded bg-slate-100 px-3 py-1 text-slate-700">Not flagged: <%= counts.unflagged %></span>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+      <% if (riskyOnly) { %>
+        <a class="text-sm font-medium text-indigo-700 underline" href="/contracts/<%= contract.id %>">Show all clauses</a>
+      <% } else { %>
+        <a class="text-sm font-medium text-indigo-700 underline" href="/contracts/<%= contract.id %>?filter=risky">Show High and Medium only</a>
+      <% } %>
+      <form action="/contracts/<%= contract.id %>/rescan" method="POST" data-rescan-form>
+        <button class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60"
+          type="submit" data-rescan-button>Re-scan risks</button>
+        <span class="ml-2 text-sm text-indigo-700" data-rescan-status role="status" aria-live="polite"></span>
+      </form>
+    </div>
+  </div>
+
+  <% if (clauses.length) { %>
+    <ul class="space-y-4">
+      <% clauses.forEach((clause) => { %>
+        <li class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+          data-clause-toggle data-translate-url="/contracts/clauses/<%= clause.id %>/translate"
+          data-plain-text="<%= clause.plain_text || '' %>">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h2 class="text-lg font-semibold"><%= clause.title %></h2>
+            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"><%= clause.type %></span>
+          </div>
+          <% if (clause.risk_level === 'High') { %>
+            <span class="mt-3 inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">High risk</span>
+          <% } else if (clause.risk_level === 'Medium') { %>
+            <span class="mt-3 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Medium risk</span>
+          <% } else if (clause.risk_level === 'Low') { %>
+            <span class="mt-3 inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">Low risk</span>
+          <% } else { %>
+            <span class="mt-3 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Not flagged</span>
+          <% } %>
+          <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Clause text view">
+            <button type="button" class="rounded border border-indigo-600 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-800"
+              data-clause-view="original" aria-pressed="true">Original</button>
+            <button type="button" class="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              data-clause-view="plain" aria-pressed="false">Plain English</button>
+          </div>
+          <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700" data-clause-original><%= clause.original_text %></p>
+          <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700" data-clause-plain hidden></p>
+          <p class="mt-2 text-xs text-indigo-700" data-clause-loading role="status" aria-live="polite"></p>
+          <p class="mt-2 text-sm text-red-700" data-clause-error role="alert" aria-live="polite"></p>
+          <% if (clause.risk_reason) { %>
+            <p class="mt-3 rounded bg-slate-50 p-3 text-sm text-slate-700"><span class="font-semibold">Risk reason:</span> <%= clause.risk_reason %></p>
+          <% } %>
+          <% if (clause.audit_status) { %>
+            <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              <span class="text-xs text-slate-500">Attorney review status:</span>
+              <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"><%= clause.audit_status %></span>
+            </div>
+          <% } else if (clause.risk_level === 'High') { %>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+              <span class="text-xs text-slate-500">High-risk clause flagged — escalate for legal review.</span>
+              <a href="/audits/escalate/<%= clause.id %>" class="rounded bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">
+                Send to Attorney &rarr;
+              </a>
+            </div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else if (riskyOnly) { %>
+    <p class="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">No High or Medium risk clauses were found.</p>
+  <% } else { %>
+    <p class="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">No clauses were identified in this document.</p>
+  <% } %>
+</div>
+<script src="/js/dropzone.js" defer></script>
+<script src="/js/clause-toggle.js" defer></script>
+<%- include('../layouts/footer') %>
