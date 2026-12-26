@@ -145,13 +145,33 @@ exports.createSession = async ({ provider, transactionId, amount, user, clause }
   return createSslCommerzSession({ transactionId, amount, user, clause });
 };
 
+function getSandboxSecret() {
+  return process.env.SESSION_SECRET || 'lexguard-local-sandbox-secret';
+}
+
+exports.createSandboxToken = (transactionId) =>
+  crypto.createHmac('sha256', getSandboxSecret()).update(String(transactionId)).digest('hex');
+
+exports.verifySandboxToken = (transactionId, token) => {
+  if (!transactionId || !token) return false;
+  const expected = exports.createSandboxToken(transactionId);
+  const a = Buffer.from(String(expected), 'utf8');
+  const b = Buffer.from(String(token), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
+
 /**
  * Server-side payment verification (never trust a redirect URL alone).
  */
-exports.verifyPayment = async ({ provider, transactionId, valId, paymentID, expectedAmount }) => {
+exports.verifyPayment = async ({ provider, transactionId, valId, paymentID, sandboxToken, expectedAmount }) => {
   if (provider === 'bKash') {
     const cfg = getBkashConfig();
-    if (cfg.appKey && cfg.appSecret && cfg.username && cfg.password && paymentID) {
+    const hasLiveBkash = Boolean(cfg.appKey && cfg.appSecret && cfg.username && cfg.password);
+    if (hasLiveBkash) {
+      if (!paymentID) {
+        return { verified: false, mode: 'live-sandbox', reason: 'Missing bKash paymentID' };
+      }
       const idToken = await getBkashToken(cfg);
       const { data } = await axios.post(
         `${cfg.baseUrl}/tokenized/checkout/execute`,
@@ -174,13 +194,20 @@ exports.verifyPayment = async ({ provider, transactionId, valId, paymentID, expe
 
       return { verified: Boolean(valid), mode: 'live-sandbox', raw: data };
     }
-    return { verified: Boolean(transactionId), mode: 'sandbox-local' };
+
+    // Local sandbox checkout requires the HMAC token from the checkout form
+    const ok = exports.verifySandboxToken(transactionId, sandboxToken);
+    return { verified: ok, mode: 'sandbox-local' };
   }
 
   const storeId = (process.env.SSLCOMMERZ_STORE_ID || '').trim();
   const storePass = (process.env.SSLCOMMERZ_STORE_PASS || '').trim();
+  const hasLiveSsl = Boolean(storeId && storePass);
 
-  if (provider === 'SSLCommerz' && storeId && storePass && valId) {
+  if (provider === 'SSLCommerz' && hasLiveSsl) {
+    if (!valId) {
+      return { verified: false, mode: 'live-sandbox', reason: 'Missing SSLCommerz val_id' };
+    }
     const validatorUrl =
       process.env.SSLCOMMERZ_IS_LIVE === 'true'
         ? 'https://securepay.sslcommerz.com/validator/api/validationserverAPI.php'
@@ -205,6 +232,7 @@ exports.verifyPayment = async ({ provider, transactionId, valId, paymentID, expe
     return { verified: Boolean(valid), mode: 'live-sandbox', raw: data };
   }
 
-  // Local sandbox checkout verification
-  return { verified: Boolean(transactionId), mode: 'sandbox-local' };
+  // Local sandbox checkout verification requires the signed checkout token
+  const ok = exports.verifySandboxToken(transactionId, sandboxToken);
+  return { verified: ok, mode: 'sandbox-local' };
 };

@@ -31,6 +31,7 @@
   <div class="mt-5 space-y-2.5">
     <form action="/audits/payment/success" method="POST">
       <input type="hidden" name="tran_id" value="<%= payment.transaction_id %>">
+      <input type="hidden" name="sandbox_token" value="<%= sandboxToken %>">
       <button type="submit" class="w-full rounded bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
         Confirm Payment (Success)
       </button>

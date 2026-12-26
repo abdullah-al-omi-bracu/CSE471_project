@@ -42,7 +42,7 @@ exports.findByIdWithDetails = async (id) => {
   return rows[0] || null;
 };
 
-exports.findAllForUser = async (currentUser) => {
+exports.findAllForUser = async (currentUser, isApprovedStaff = false) => {
   const baseSql = `
     SELECT ar.*,
            cl.title AS clause_title, cl.type AS clause_type,
@@ -61,7 +61,7 @@ exports.findAllForUser = async (currentUser) => {
     LEFT JOIN payments p ON ar.payment_id = p.id
   `;
 
-  if (currentUser.role === 'admin' || currentUser.role === 'consultant') {
+  if (isApprovedStaff) {
     const [rows] = await db.query(`${baseSql} ORDER BY ar.id DESC`);
     return rows;
   }
