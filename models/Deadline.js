@@ -49,10 +49,19 @@ exports.findByIdForUser = async (id, userId) => {
 };
 
 exports.update = async (id, userId, { title, type, dueDate, status }) => {
+  const existing = await exports.findByIdForUser(id, userId);
+  if (!existing) return false;
+
   const [result] = await db.query(
     'UPDATE deadlines SET title = ?, type = ?, due_date = ?, status = ? WHERE id = ? AND user_id = ?',
     [title, type, dueDate, status, id, userId]
   );
+
+  // Reset dispatched alert history if the due date changed so new 30/15/3-day reminders fire
+  if (existing.due_date !== dueDate) {
+    await db.query('DELETE FROM alerts WHERE deadline_id = ?', [id]);
+  }
+
   return result.affectedRows > 0;
 };
 
@@ -68,7 +77,10 @@ exports.toggleStatus = async (id, userId) => {
 };
 
 exports.remove = async (id, userId) => {
-  // Remove child alert logs first to satisfy the foreign key constraint
+  // Verify ownership before removing child alert logs so another user cannot wipe alert history
+  const existing = await exports.findByIdForUser(id, userId);
+  if (!existing) return false;
+
   await db.query('DELETE FROM alerts WHERE deadline_id = ?', [id]);
   const [result] = await db.query('DELETE FROM deadlines WHERE id = ? AND user_id = ?', [id, userId]);
   return result.affectedRows > 0;

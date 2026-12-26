@@ -33,19 +33,20 @@
   <% } %>
 
   <% if (item.note) { %>
-    <div class="mt-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
-      <strong>Note:</strong> <%= item.note %>
+    <div class="mt-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900 whitespace-pre-line">
+      <div class="font-semibold mb-0.5">Clarification Notes:</div>
+      <%= item.note %>
     </div>
   <% } %>
 
-  <!-- Clarification Note Form (Consultant/Admin always, or User when Requires Clarification) -->
+  <!-- Clarification Note Form (Approved Consultant/Admin always, or User when Requires Clarification) -->
   <% if (canMoveCards || item.status === 'Requires Clarification') { %>
     <form action="/audits/<%= item.id %>/note" method="POST" class="mt-2.5 flex gap-1.5">
-      <input type="text" name="note" value="<%= item.note || '' %>"
+      <input type="text" name="note" required
         placeholder="<%= canMoveCards ? 'Add review or clarification note...' : 'Reply with clarification...' %>"
         class="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-xs">
       <button type="submit" class="shrink-0 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100">
-        Save
+        Add Note
       </button>
     </form>
   <% } %>

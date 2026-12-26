@@ -18,10 +18,28 @@ function getUserChannels(user) {
   return channels.length ? channels : ['email'];
 }
 
+async function isApprovedStaff(user) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'consultant') {
+    const profile = await ConsultantProfile.findByUserId(user.id);
+    return Boolean(profile && profile.status === 'approved');
+  }
+  return false;
+}
+
 // ---------- Audit Status Tracker (Kanban Board) ----------
 exports.showBoard = async (req, res) => {
   try {
-    const requests = await AuditRequest.findAllForUser(req.session.user);
+    const user = req.session.user;
+    const isStaff = await isApprovedStaff(user);
+
+    // Pending or rejected consultants cannot view the audit board
+    if (user.role === 'consultant' && !isStaff) {
+      return res.status(403).send('Your consultant account is waiting for admin approval');
+    }
+
+    const requests = await AuditRequest.findAllForUser(user, isStaff);
     const columns = {};
     for (const status of AUDIT_STATUSES) {
       columns[status] = [];
@@ -34,18 +52,11 @@ exports.showBoard = async (req, res) => {
       }
     }
 
-    // Refresh approved check from DB for consultants so admin approvals take effect without re-login
-    let isApprovedConsultantOrAdmin = req.session.user.role === 'admin';
-    if (req.session.user.role === 'consultant') {
-      const profile = await ConsultantProfile.findByUserId(req.session.user.id);
-      isApprovedConsultantOrAdmin = Boolean(profile && profile.status === 'approved');
-    }
-
     res.render('audits/board', {
       statuses: AUDIT_STATUSES,
       columns,
       totalCount: requests.length,
-      canMoveCards: isApprovedConsultantOrAdmin,
+      canMoveCards: isStaff,
       flash: req.query.msg || null,
       error: req.query.err || null
     });
@@ -144,8 +155,9 @@ exports.showSandboxCheckout = async (req, res) => {
 
     const pending = req.session.pendingAudits && req.session.pendingAudits[tranId];
     const clause = pending ? await Clause.findByIdWithContract(pending.clauseId) : null;
+    const sandboxToken = paymentService.createSandboxToken(payment.transaction_id);
 
-    res.render('audits/sandbox-checkout', { payment, clause });
+    res.render('audits/sandbox-checkout', { payment, clause, sandboxToken });
   } catch (err) {
     console.error('Sandbox checkout error:', err);
     res.redirect('/audits/escalate?err=Failed+to+load+checkout');
@@ -154,11 +166,14 @@ exports.showSandboxCheckout = async (req, res) => {
 
 exports.paymentSuccess = async (req, res) => {
   try {
-    const tranId = (req.body.tran_id || req.query.tran_id || '').trim();
-    const valId = (req.body.val_id || req.query.val_id || '').trim();
-    const paymentID = (req.body.paymentID || req.query.paymentID || '').trim();
-    const bkashStatus = (req.query.status || req.body.status || '').trim().toLowerCase();
-    const valueA = req.body.value_a || req.query.value_a || req.query.clause_id;
+    const body = req.body || {};
+    const query = req.query || {};
+    const tranId = String(body.tran_id || query.tran_id || '').trim();
+    const valId = String(body.val_id || query.val_id || '').trim();
+    const paymentID = String(body.paymentID || query.paymentID || '').trim();
+    const sandboxToken = String(body.sandbox_token || '').trim();
+    const bkashStatus = String(query.status || body.status || '').trim().toLowerCase();
+    const valueA = body.value_a || query.value_a || query.clause_id;
 
     if (!tranId) {
       return res.redirect('/audits/escalate?err=Missing+transaction+reference');
@@ -206,6 +221,7 @@ exports.paymentSuccess = async (req, res) => {
       transactionId: tranId,
       valId,
       paymentID,
+      sandboxToken,
       expectedAmount: payment.amount
     });
 
@@ -269,8 +285,10 @@ exports.paymentSuccess = async (req, res) => {
 
 exports.paymentFail = async (req, res) => {
   try {
-    const tranId = (req.body.tran_id || req.query.tran_id || '').trim();
-    const pending = req.session.pendingAudits && req.session.pendingAudits[tranId];
+    const body = req.body || {};
+    const query = req.query || {};
+    const tranId = String(body.tran_id || query.tran_id || '').trim();
+    const pending = req.session && req.session.pendingAudits && req.session.pendingAudits[tranId];
     if (tranId) {
       const payment = await Payment.findByTransactionId(tranId);
       if (payment && payment.status === 'pending') {
@@ -292,8 +310,10 @@ exports.paymentFail = async (req, res) => {
 
 exports.paymentCancel = async (req, res) => {
   try {
-    const tranId = (req.body.tran_id || req.query.tran_id || '').trim();
-    const pending = req.session.pendingAudits && req.session.pendingAudits[tranId];
+    const body = req.body || {};
+    const query = req.query || {};
+    const tranId = String(body.tran_id || query.tran_id || '').trim();
+    const pending = req.session && req.session.pendingAudits && req.session.pendingAudits[tranId];
     if (tranId) {
       const payment = await Payment.findByTransactionId(tranId);
       if (payment && payment.status === 'pending') {
@@ -320,7 +340,8 @@ exports.showReceipt = async (req, res) => {
     if (!audit) return res.status(404).send('Audit receipt not found.');
 
     const user = req.session.user;
-    if (audit.user_id !== user.id && user.role !== 'admin' && user.role !== 'consultant') {
+    const isStaff = await isApprovedStaff(user);
+    if (audit.user_id !== user.id && !isStaff) {
       return res.status(403).send('Not allowed');
     }
 
@@ -400,21 +421,31 @@ exports.move = async (req, res) => {
 exports.addNote = async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const note = (req.body.note || '').trim();
+    const body = req.body || {};
+    const newMessage = String(body.note || '').trim();
     const existing = await AuditRequest.findByIdWithDetails(id);
     if (!existing) return res.redirect('/audits?err=Audit+request+not+found');
 
     const user = req.session.user;
-    const isStaff = user.role === 'admin' || user.role === 'consultant';
+    const isStaff = await isApprovedStaff(user);
     const isOwner = existing.user_id === user.id;
 
-    if (!isStaff && !isOwner) {
+    if (!isStaff && (!isOwner || existing.status !== 'Requires Clarification')) {
       return res.status(403).send('Not allowed');
     }
 
-    await AuditRequest.updateNote(id, note);
+    if (!newMessage) {
+      return res.redirect('/audits?err=Please+enter+a+note+before+saving');
+    }
 
-    if (isStaff && note) {
+    // Append labeled entry so client replies never overwrite the lawyer's note
+    const authorLabel = isStaff ? `Counsel (${user.name})` : `Client (${user.name})`;
+    const entry = `[${authorLabel}]: ${newMessage}`;
+    const combinedNote = existing.note ? `${existing.note}\n${entry}` : entry;
+
+    await AuditRequest.updateNote(id, combinedNote);
+
+    if (isStaff) {
       await notificationService.notify(
         {
           name: existing.owner_name,
@@ -423,13 +454,13 @@ exports.addNote = async (req, res) => {
         },
         {
           subject: `Clarification Note on Audit #${id}`,
-          message: `Counsel added a note on "${existing.clause_title}": ${note}`,
+          message: `Counsel added a note on "${existing.clause_title}": ${newMessage}`,
           channels: getUserChannels(existing)
         }
       );
     }
 
-    res.redirect(`/audits?msg=Note+saved+on+audit+%23${id}`);
+    res.redirect(`/audits?msg=Note+added+on+audit+%23${id}`);
   } catch (err) {
     console.error('Add note error:', err);
     res.redirect('/audits?err=Failed+to+save+note');
