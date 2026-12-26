@@ -28,20 +28,18 @@ app.use((req, res, next) => {
 });
 
 // ============= ROUTE MOUNTS =============
-// (each feature adds ONE line here, never more)
+// (each feature adds ONE line here, never more, mone rakhoooo)
 app.use('/', require('./routes/auth'));
 app.use('/entity', require('./routes/entity'));
 app.use('/deadlines', requireLogin, require('./routes/deadlines'));
 app.use('/contracts', requireLogin, require('./routes/contracts'));
-
 app.use('/forms', requireLogin, require('./routes/forms'));
 app.use('/filings', requireLogin, require('./routes/filings'));
 app.use('/vault', requireLogin, require('./routes/vault'));
-app.use('/contracts', require('./routes/contracts'));
 app.use('/audits', require('./routes/audits'));
+app.use('/admin', requireLogin, require('./routes/admin'));
 
 require('./services/alertScheduler').start();
-
 
 app.get('/', (req, res) => res.render('home'));
 
