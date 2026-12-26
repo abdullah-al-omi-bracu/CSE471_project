@@ -25,6 +25,22 @@ exports.findByContractId = async (contractId) => {
   return rows;
 };
 
+exports.findAuditStatusesByContractId = async (contractId) => {
+  const [rows] = await db.query(
+    `SELECT latest.clause_id, ar.status
+     FROM (
+       SELECT audit.clause_id, MAX(audit.id) AS latest_id
+       FROM audit_requests audit
+       JOIN clauses c ON c.id = audit.clause_id
+       WHERE c.contract_id = ?
+       GROUP BY audit.clause_id
+     ) latest
+     JOIN audit_requests ar ON ar.id = latest.latest_id`,
+    [contractId]
+  );
+  return rows;
+};
+
 exports.findByIdForUser = async (id, userId) => {
   const [rows] = await db.query(
     `SELECT c.id, c.contract_id, c.original_text, c.plain_text

@@ -241,6 +241,13 @@ exports.showContract = async (req, res) => {
     const contract = await Contract.findByIdForUser(contractId, req.session.user.id);
     if (!contract) return res.sendStatus(404);
     const clauses = await Clause.findByContractId(contractId);
+    const auditStatuses = await Clause.findAuditStatusesByContractId(contractId);
+    const statusesByClauseId = new Map(
+      auditStatuses.map(({ clause_id, status }) => [clause_id, status])
+    );
+    for (const clause of clauses) {
+      clause.audit_status = statusesByClauseId.get(clause.id) || null;
+    }
     return renderClauses(res, req, contract, clauses);
   } catch (error) {
     console.error(error);
