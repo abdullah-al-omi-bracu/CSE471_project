@@ -1,0 +1,56 @@
+<%- include('../layouts/header', { title: 'Audit Escalation Receipt' }) %>
+
+<div class="mx-auto max-w-xl rounded-lg border border-emerald-200 bg-white p-6 shadow-sm">
+  <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+    <div>
+      <span class="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-semibold text-emerald-800">Payment Confirmed</span>
+      <h1 class="mt-2 text-2xl font-bold text-slate-900">Expert Audit Escalation Receipt</h1>
+    </div>
+  </div>
+
+  <dl class="mt-5 space-y-3 text-sm">
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Audit Request ID</dt>
+      <dd class="font-semibold text-slate-900">#<%= audit.id %></dd>
+    </div>
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Transaction ID</dt>
+      <dd class="font-mono text-xs text-slate-800"><%= audit.transaction_id %></dd>
+    </div>
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Payment Provider</dt>
+      <dd class="font-medium text-slate-900"><%= audit.payment_provider %></dd>
+    </div>
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Amount Paid</dt>
+      <dd class="font-bold text-emerald-700">BDT <%= Number(audit.payment_amount).toFixed(2) %></dd>
+    </div>
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Contract &amp; Clause</dt>
+      <dd class="text-right font-medium text-slate-900"><%= audit.contract_title %> &mdash; <%= audit.clause_title %></dd>
+    </div>
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Assigned Consultant</dt>
+      <dd class="font-medium text-slate-900"><%= audit.consultant_name || 'Queued for Next Approved Consultant' %></dd>
+    </div>
+    <div class="flex justify-between">
+      <dt class="text-slate-500">Current Audit Status</dt>
+      <dd><span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"><%= audit.status %></span></dd>
+    </div>
+  </dl>
+
+  <p class="mt-5 rounded bg-slate-50 p-3 text-xs text-slate-600">
+    A confirmation receipt has been dispatched via your enabled notification channels (Email / SMS).
+  </p>
+
+  <div class="mt-6 flex flex-wrap gap-3">
+    <a href="/audits" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+      Track on Audit Status Board &rarr;
+    </a>
+    <a href="/audits/escalate" class="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+      Escalate Another Clause
+    </a>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

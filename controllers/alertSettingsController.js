@@ -70,13 +70,28 @@ exports.sendTestAlert = async (req, res) => {
       return res.redirect('/deadlines/alerts?err=Enable+at+least+one+channel+(SMS+or+Email)+first');
     }
 
-    await notify(user, {
+    const results = await notify(user, {
       subject: 'LexGuard Test Compliance Alert',
       message: `Hello ${user.name}, your Proactive Compliance Alerts are active on: ${channels.join(', ')}.`,
       channels
     });
 
-    res.redirect(`/deadlines/alerts?msg=Test+alert+sent+via+${encodeURIComponent(channels.join(' & '))}`);
+    const failures = [];
+    const summary = [];
+    for (const ch of channels) {
+      const r = results[ch];
+      if (!r || !r.ok) {
+        failures.push(`${ch}: ${(r && r.error) || 'delivery failed'}`);
+      } else {
+        summary.push(`${ch} (${r.mode})`);
+      }
+    }
+
+    if (failures.length && !summary.length) {
+      return res.redirect(`/deadlines/alerts?err=${encodeURIComponent('Test alert failed — ' + failures.join('; '))}`);
+    }
+    const extraErr = failures.length ? ` | Failed: ${failures.join('; ')}` : '';
+    res.redirect(`/deadlines/alerts?msg=${encodeURIComponent(`Test alert sent: ${summary.join(', ')}${extraErr}`)}`);
   } catch (err) {
     console.error(err);
     res.redirect('/deadlines/alerts?err=Failed+to+send+test+alert');
