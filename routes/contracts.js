@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const clauseController = require('../controllers/clauseController');
 const requireLogin = require('../middleware/requireLogin');
+const aiRateLimit = require('../middleware/aiRateLimit');
 
 const router = express.Router();
 const upload = multer({
@@ -12,10 +13,10 @@ const upload = multer({
 router.use(requireLogin);
 
 router.get('/', clauseController.index);
-router.post('/:id/rescan', clauseController.rescan);
-router.post('/clauses/:id/translate', clauseController.translate);
+router.post('/:id/rescan', aiRateLimit, clauseController.rescan);
+router.post('/clauses/:id/translate', aiRateLimit, clauseController.translate);
 router.get('/:id', clauseController.showContract);
-router.post('/upload', (req, res, next) => {
+router.post('/upload', aiRateLimit, (req, res, next) => {
   upload.single('contract')(req, res, (error) => {
     if (!error) return next();
     if (!(error instanceof multer.MulterError)) return next(error);

@@ -12,6 +12,28 @@ const CONTRACT_DIRECTORY = path.join(__dirname, '..', 'uploads', 'contracts');
 const RISK_LEVELS = new Set(['Low', 'Medium', 'High']);
 const translationsInFlight = new Map();
 
+function getGeminiErrorResponse(error) {
+  const status = error.code === 'RATE_LIMIT'
+    ? 429
+    : error.code === 'TIMEOUT' || error.code === 'UNAVAILABLE' ||
+      error.code === 'CONFIG' || error.code === 'AUTH' || error.code === 'NOT_FOUND'
+      ? 503
+      : 502;
+  const messages = {
+    CONFIG: 'AI analysis is not configured yet. Please contact support.',
+    AUTH: 'AI analysis is not configured correctly. Please contact support.',
+    NOT_FOUND: 'The AI service is temporarily unavailable. Please try again later.',
+    RATE_LIMIT: 'The AI service is busy right now. Please wait a moment and try again.',
+    TIMEOUT: 'The AI request took too long. Please try again.',
+    UNAVAILABLE: 'The AI service is temporarily unavailable. Please try again later.',
+    BAD_RESPONSE: 'The AI returned an unreadable answer. Please try again.'
+  };
+  return {
+    status,
+    message: messages[error.code] || messages.UNAVAILABLE
+  };
+}
+
 async function renderIndex(req, res, error = null, status = 200) {
   let contracts;
   try {
@@ -173,6 +195,11 @@ exports.upload = async (req, res) => {
   try {
     clauses = await geminiService.extractClauses(contractText);
   } catch (error) {
+    if (error instanceof geminiService.GeminiError) {
+      return res.status(getGeminiErrorResponse(error).status).render('errors/ai-error', {
+        errorCode: error.code
+      });
+    }
     console.error(error);
     return renderIndex(
       req,
@@ -190,7 +217,7 @@ exports.upload = async (req, res) => {
     );
     riskResults = getValidatedRisks(aiRisks, clauses);
   } catch (error) {
-    console.error(error);
+    if (!(error instanceof geminiService.GeminiError)) console.error(error);
     riskScanFailed = true;
   }
 
@@ -282,7 +309,7 @@ exports.rescan = async (req, res) => {
     }
     return res.redirect(`/contracts/${contractId}?rescanned=1`);
   } catch (error) {
-    console.error(error);
+    if (!(error instanceof geminiService.GeminiError)) console.error(error);
     return res.redirect(`/contracts/${contractId}?riskScan=failed`);
   }
 };
@@ -299,6 +326,7 @@ function generateAndSavePlainText(clauseId, userId, originalText) {
     try {
       generatedText = await geminiService.toPlainEnglish(originalText);
     } catch (error) {
+      if (error instanceof geminiService.GeminiError) throw error;
       throw createPlainTextError(
         'We could not translate this clause right now. Please try again.',
         502
@@ -357,6 +385,10 @@ exports.translate = async (req, res) => {
     const plainText = await translationPromise;
     return res.json({ plainText });
   } catch (error) {
+    if (error instanceof geminiService.GeminiError) {
+      const response = getGeminiErrorResponse(error);
+      return res.status(response.status).json({ error: response.message });
+    }
     if (error.statusCode !== 502) console.error(error);
     return res.status(error.statusCode || 500).json({
       error: error.statusCode === 502
